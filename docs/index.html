@@ -50,6 +50,7 @@
   .status.ok{color:var(--ok)} .status.err{color:#ff6b5e} .status.wait{color:var(--muted)}
   .hint{color:var(--muted);font-size:13px}
   .hint a{color:var(--accent)}
+  .locknote{display:flex;gap:8px;align-items:flex-start;background:var(--card2);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted);margin-top:14px}
   .me{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
   code{background:var(--card2);padding:2px 6px;border-radius:6px;font-size:12px}
   .hidden{display:none}
@@ -57,23 +58,39 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🔑 isiBalik – Freigabe</h1>
+  <h1>🔒 isiBalik – Freigabe</h1>
   <p class="sub">Rechner freigeben oder sperren. Signiert wird automatisch.</p>
 
-  <!-- Einrichtung (Token) -->
-  <div class="card" id="setup">
+  <!-- Entsperren (Token liegt verschlüsselt vor) -->
+  <div class="card hidden" id="lock">
+    <h2>Entsperren</h2>
+    <p class="hint">Gib dein Passwort ein, um deinen gespeicherten Zugang zu entschlüsseln.</p>
+    <label for="pwUnlock">Passwort</label>
+    <input id="pwUnlock" type="password" autocomplete="current-password" enterkeyhint="go" placeholder="Passwort">
+    <button class="b-accent" id="doUnlock">Entsperren</button>
+    <div class="status" id="lockStatus"></div>
+    <button class="b-ghost" id="resetLock">Gespeicherten Zugang löschen</button>
+  </div>
+
+  <!-- Einrichtung (Token + Passwort) -->
+  <div class="card hidden" id="setup">
     <h2>Einmalig einrichten</h2>
     <p class="hint">
-      Damit die Seite deine Liste ändern darf, brauchst du einen GitHub-Token
-      (bleibt nur in diesem Browser).
-      <a id="tokenlink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Token erstellen</a>
-      – „Fine-grained", nur Repo <code>isiBalik-freigabe</code>, Berechtigung
-      <b>Contents: Read and write</b>.
+      Einen GitHub-Token anlegen
+      (<a id="tokenlink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Token erstellen</a>):
+      „Fine-grained", <b>nur</b> Repo <code>isiBalik-freigabe</code>, Berechtigung
+      <b>Contents: Read and write</b>, kurzes Ablaufdatum wählen.
     </p>
-    <label for="token">Token (ghp_… oder github_pat_…)</label>
-    <input id="token" class="mono" type="password" autocomplete="off" placeholder="hier einfügen">
-    <button class="b-accent" id="saveToken">Speichern</button>
+    <label for="token">GitHub-Token</label>
+    <input id="token" class="mono" type="password" autocomplete="off" placeholder="github_pat_… einfügen">
+    <label for="pwNew">Eigenes Passwort (zum Verschlüsseln & Entsperren)</label>
+    <input id="pwNew" type="password" autocomplete="new-password" placeholder="Passwort wählen">
+    <label for="pwNew2">Passwort wiederholen</label>
+    <input id="pwNew2" type="password" autocomplete="new-password" placeholder="nochmal">
+    <button class="b-accent" id="saveSetup">Verschlüsselt speichern</button>
     <div class="status" id="setupStatus"></div>
+    <div class="locknote">🔐 Der Token wird mit deinem Passwort verschlüsselt (AES-GCM) im Browser abgelegt.
+      Ohne das Passwort ist der gespeicherte Zugang wertlos – auch auf diesem Gerät.</div>
   </div>
 
   <!-- Freigeben -->
@@ -96,65 +113,70 @@
   </div>
 
   <div class="card hidden" id="footerCard">
-    <button class="b-ghost" id="forget">Token aus diesem Browser entfernen</button>
+    <button class="b-ghost" id="lockNow">Sperren (abmelden)</button>
+    <button class="b-ghost" id="forget">Gespeicherten Zugang vom Gerät löschen</button>
   </div>
   <p class="me">Änderungen greifen nach wenigen Minuten (Signatur + Zwischenspeicher).</p>
 </div>
 
 <script>
-const REPO = "byi77/isiBalik-freigabe";
-const FILE = "erlaubt.txt";
-const API  = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
-const KEY  = "isibalik_gh_token";
+const REPO="byi77/isiBalik-freigabe", FILE="erlaubt.txt";
+const API=`https://api.github.com/repos/${REPO}/contents/${FILE}`;
+const STORE="isibalik_enc";               // verschlüsselter Token
+const $=id=>document.getElementById(id);
+const te=new TextEncoder(), td=new TextDecoder();
+let token="", fileSha=null, rawText="";
 
-const $ = id => document.getElementById(id);
-let token = localStorage.getItem(KEY) || "";
-let fileSha = null, rawText = "";
+/* ---- Verschlüsselung (WebCrypto) ---- */
+const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
+const unb64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function keyFrom(pw,salt){
+  const base=await crypto.subtle.importKey("raw",te.encode(pw),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:200000,hash:"SHA-256"},
+    base,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encTok(tok,pw){
+  const salt=crypto.getRandomValues(new Uint8Array(16)), iv=crypto.getRandomValues(new Uint8Array(12));
+  const k=await keyFrom(pw,salt);
+  const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,te.encode(tok));
+  return {salt:b64(salt),iv:b64(iv),ct:b64(ct)};
+}
+async function decTok(store,pw){
+  const k=await keyFrom(pw,unb64(store.salt));
+  const pt=await crypto.subtle.decrypt({name:"AES-GCM",iv:unb64(store.iv)},k,unb64(store.ct));
+  return td.decode(pt);
+}
+const stored=()=>{ try{return JSON.parse(localStorage.getItem(STORE))}catch(e){return null} };
 
-function b64decode(b){ return decodeURIComponent(escape(atob(b.replace(/\s/g,"")))); }
-function b64encode(s){ return btoa(unescape(encodeURIComponent(s))); }
-
+/* ---- Ansicht ---- */
 function setView(){
-  const have = !!token;
-  $("setup").classList.toggle("hidden", have);
-  $("approve").classList.toggle("hidden", !have);
-  $("listCard").classList.toggle("hidden", !have);
-  $("footerCard").classList.toggle("hidden", !have);
+  const unlocked=!!token, hasStore=!!stored();
+  $("lock").classList.toggle("hidden", unlocked || !hasStore);
+  $("setup").classList.toggle("hidden", unlocked || hasStore);
+  for(const id of ["approve","listCard","footerCard"]) $(id).classList.toggle("hidden", !unlocked);
 }
-
-function headers(){
-  return { "Authorization":"Bearer "+token, "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" };
-}
+const headers=()=>({"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"});
+const b64dec=b=>decodeURIComponent(escape(atob(b.replace(/\s/g,""))));
+const b64enc=s=>btoa(unescape(encodeURIComponent(s)));
 
 async function loadFile(){
   $("listStatus").className="status wait"; $("listStatus").textContent="lädt …";
   try{
-    const r = await fetch(API+"?t="+Date.now(), {headers:headers(), cache:"no-store"});
-    if(r.status===401){ throw new Error("Token ungültig oder abgelaufen."); }
-    if(!r.ok){ throw new Error("Laden fehlgeschlagen ("+r.status+")."); }
-    const j = await r.json();
-    fileSha = j.sha; rawText = b64decode(j.content);
-    renderList();
-    $("listStatus").textContent="";
-  }catch(e){
-    $("listStatus").className="status err"; $("listStatus").textContent=e.message;
-  }
+    const r=await fetch(API+"?t="+Date.now(),{headers:headers(),cache:"no-store"});
+    if(r.status===401) throw new Error("Token ungültig oder abgelaufen – neu einrichten.");
+    if(!r.ok) throw new Error("Laden fehlgeschlagen ("+r.status+").");
+    const j=await r.json(); fileSha=j.sha; rawText=b64dec(j.content); renderList(); $("listStatus").textContent="";
+  }catch(e){ $("listStatus").className="status err"; $("listStatus").textContent=e.message; }
 }
-
 function parse(){
-  // -> [{id,label}]
   return rawText.split("\n").map(l=>{
-    const hash = l.indexOf("#");
-    const code = (hash>=0? l.slice(0,hash):l).trim();
-    const label = hash>=0? l.slice(hash+1).trim():"";
-    return code? {id:code.toLowerCase(), label}:null;
+    const h=l.indexOf("#"), code=(h>=0?l.slice(0,h):l).trim(), label=h>=0?l.slice(h+1).trim():"";
+    return code?{id:code.toLowerCase(),label}:null;
   }).filter(Boolean);
 }
-
 function renderList(){
-  const items = parse();
-  $("count").textContent = items.length;
-  const box = $("list"); box.innerHTML="";
+  const items=parse(); $("count").textContent=items.length;
+  const box=$("list"); box.innerHTML="";
   items.forEach(it=>{
     const row=document.createElement("div"); row.className="row";
     const meta=document.createElement("div"); meta.className="meta";
@@ -162,23 +184,17 @@ function renderList(){
     const id=document.createElement("div"); id.className="id"; id.textContent=it.id;
     meta.append(lab,id);
     const btn=document.createElement("button"); btn.className="b-rot"; btn.textContent="Sperren";
-    btn.onclick=()=>revoke(it.id, it.label);
+    btn.onclick=()=>revoke(it.id,it.label);
     row.append(meta,btn); box.append(row);
   });
 }
-
-async function writeFile(newText, message){
-  // frischen sha holen, dann PUT
-  const cur = await fetch(API+"?t="+Date.now(), {headers:headers(), cache:"no-store"});
+async function writeFile(newText,message){
+  const cur=await fetch(API+"?t="+Date.now(),{headers:headers(),cache:"no-store"});
   if(cur.ok){ const j=await cur.json(); fileSha=j.sha; }
-  const r = await fetch(API, {
-    method:"PUT", headers:headers(),
-    body: JSON.stringify({ message, content:b64encode(newText), sha:fileSha })
-  });
+  const r=await fetch(API,{method:"PUT",headers:headers(),body:JSON.stringify({message,content:b64enc(newText),sha:fileSha})});
   if(!r.ok){ const t=await r.text(); throw new Error("Speichern fehlgeschlagen ("+r.status+"). "+t.slice(0,120)); }
   const j=await r.json(); fileSha=j.content.sha; rawText=newText; renderList();
 }
-
 async function approve(){
   const id=$("newId").value.trim().toLowerCase();
   const label=$("newLabel").value.trim().replace(/[\r\n#]/g," ");
@@ -188,44 +204,59 @@ async function approve(){
   st.className="status wait"; st.textContent="gebe frei …"; $("doApprove").disabled=true;
   try{
     let t=rawText; if(t.length && !t.endsWith("\n")) t+="\n";
-    t += id + (label? "   # "+label : "   # freigegeben per Handy") + "\n";
-    await writeFile(t, "freigeben: "+id+(label?" ("+label+")":""));
+    t+=id+(label?"   # "+label:"   # freigegeben per Handy")+"\n";
+    await writeFile(t,"freigeben: "+id+(label?" ("+label+")":""));
     st.className="status ok"; st.textContent="✓ Freigegeben. Läuft in wenigen Minuten.";
     $("newId").value=""; $("newLabel").value="";
   }catch(e){ st.className="status err"; st.textContent=e.message; }
   $("doApprove").disabled=false;
 }
-
-async function revoke(id, label){
+async function revoke(id,label){
   if(!confirm("Rechner sperren?\n\n"+(label||id))) return;
   const st=$("listStatus"); st.className="status wait"; st.textContent="sperre …";
   try{
-    const keep = rawText.split("\n").filter(l=>{
-      const code=(l.indexOf("#")>=0? l.slice(0,l.indexOf("#")):l).trim().toLowerCase();
-      return code!==id;
+    const keep=rawText.split("\n").filter(l=>{
+      const code=(l.indexOf("#")>=0?l.slice(0,l.indexOf("#")):l).trim().toLowerCase(); return code!==id;
     });
-    await writeFile(keep.join("\n"), "sperren: "+id);
+    await writeFile(keep.join("\n"),"sperren: "+id);
     st.className="status ok"; st.textContent="✓ Gesperrt.";
   }catch(e){ st.className="status err"; st.textContent=e.message; }
 }
 
-// Prefill aus Link (?id=…&host=…) – z. B. aus der Melde-Mail
+/* ---- Prefill aus Link (?id=…&host=…) ---- */
 const p=new URLSearchParams(location.search);
 if(p.get("id")) $("newId").value=p.get("id").trim();
 if(p.get("host")) $("newLabel").value=p.get("host").trim();
 
-$("saveToken").onclick=()=>{
-  const t=$("token").value.trim();
-  if(!t){ $("setupStatus").className="status err"; $("setupStatus").textContent="Bitte Token einfügen."; return; }
-  token=t; localStorage.setItem(KEY,t); $("token").value="";
-  setView(); loadFile();
+/* ---- Aktionen Token/Passwort ---- */
+$("doUnlock").onclick=async()=>{
+  const pw=$("pwUnlock").value, st=$("lockStatus");
+  if(!pw){ st.className="status err"; st.textContent="Passwort eingeben."; return; }
+  st.className="status wait"; st.textContent="entsperre …";
+  try{ token=await decTok(stored(),pw); $("pwUnlock").value=""; st.textContent=""; setView(); loadFile(); }
+  catch(e){ st.className="status err"; st.textContent="Falsches Passwort."; }
 };
-$("forget").onclick=()=>{ localStorage.removeItem(KEY); token=""; setView(); };
+$("pwUnlock").addEventListener("keydown",e=>{ if(e.key==="Enter") $("doUnlock").click(); });
+$("resetLock").onclick=()=>{ if(confirm("Gespeicherten Zugang löschen? Du brauchst dann Token + Passwort neu.")){ localStorage.removeItem(STORE); token=""; setView(); } };
+$("saveSetup").onclick=async()=>{
+  const tok=$("token").value.trim(), pw=$("pwNew").value, pw2=$("pwNew2").value, st=$("setupStatus");
+  if(!tok){ st.className="status err"; st.textContent="Token einfügen."; return; }
+  if(pw.length<6){ st.className="status err"; st.textContent="Passwort: mindestens 6 Zeichen."; return; }
+  if(pw!==pw2){ st.className="status err"; st.textContent="Passwörter stimmen nicht überein."; return; }
+  st.className="status wait"; st.textContent="verschlüssele …";
+  try{
+    localStorage.setItem(STORE, JSON.stringify(await encTok(tok,pw)));
+    token=tok; $("token").value=$("pwNew").value=$("pwNew2").value="";
+    st.textContent=""; setView(); loadFile();
+  }catch(e){ st.className="status err"; st.textContent="Fehler: "+e.message; }
+};
+$("lockNow").onclick=()=>{ token=""; setView(); };
+$("forget").onclick=()=>{ if(confirm("Gespeicherten Zugang vom Gerät löschen?")){ localStorage.removeItem(STORE); token=""; setView(); } };
 $("reload").onclick=loadFile;
 $("doApprove").onclick=approve;
 
+if(!crypto.subtle){ document.body.innerHTML="<div class='wrap'><div class='card'>Dieser Browser unterstützt keine sichere Verschlüsselung (WebCrypto). Bitte einen aktuellen Browser über HTTPS verwenden.</div></div>"; }
 setView();
-if(token) loadFile();
 </script>
 </body>
 </html>
