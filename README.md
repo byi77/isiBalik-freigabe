@@ -13,7 +13,7 @@ im Browser); die Seite ändert nur `erlaubt.txt`, signiert wird automatisch.
 
 ## Rechner freischalten (von Hand)
 1. Rechner-Kennung besorgen: isiBalik zeigt sie an, wenn der Start verweigert wird
-   (sie wird dir bei einem nicht freigegebenen Start auch automatisch per Mail gemeldet).
+   (sie wird dir bei einem nicht freigegebenen Start auch automatisch als Push gemeldet – ntfy).
 2. In [`erlaubt.txt`](erlaubt.txt) eine Zeile mit der Kennung hinzufügen, committen.
 3. Fertig – nach wenigen Minuten (CDN-Zwischenspeicher) läuft isiBalik dort.
 
