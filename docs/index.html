@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>isiBalik – Freigabe</title>
+<style>
+  :root{
+    --bg:#141414; --card:#1e1e1e; --card2:#262626; --line:#333;
+    --fg:#f2f2f2; --muted:#9a9a9a; --accent:#2f81f7; --ok:#2ea043; --rot:#c42b1c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{
+    background:var(--bg); color:var(--fg); -webkit-text-size-adjust:100%;
+    font:16px/1.45 -apple-system,"Segoe UI",Roboto,system-ui,sans-serif;
+    padding:max(16px,env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom));
+  }
+  .wrap{max-width:560px;margin:0 auto}
+  h1{font-size:22px;margin:4px 0 2px;display:flex;align-items:center;gap:8px}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 18px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:0 0 16px}
+  .card h2{font-size:15px;margin:0 0 12px;color:var(--fg)}
+  label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+  input{
+    width:100%;padding:13px;border-radius:10px;border:1px solid var(--line);
+    background:var(--card2);color:var(--fg);font-size:16px;font-family:inherit;
+  }
+  input:focus{outline:none;border-color:var(--accent)}
+  input.mono{font-family:ui-monospace,"Cascadia Mono",Consolas,monospace;letter-spacing:.5px}
+  button{
+    -webkit-appearance:none;appearance:none;border:0;border-radius:10px;cursor:pointer;
+    font-size:16px;font-weight:600;font-family:inherit;padding:13px 16px;color:#fff;
+    width:100%;margin-top:14px;transition:filter .15s;
+  }
+  button:active{filter:brightness(1.2)}
+  button:disabled{opacity:.5}
+  .b-accent{background:var(--accent)}
+  .b-ok{background:var(--ok)}
+  .b-rot{background:var(--rot)}
+  .b-ghost{background:transparent;border:1px solid var(--line);color:var(--muted);font-weight:500}
+  .row{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line)}
+  .row:first-of-type{border-top:0}
+  .row .meta{flex:1;min-width:0}
+  .row .lab{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .row .id{font-family:ui-monospace,"Cascadia Mono",monospace;font-size:12px;color:var(--muted)}
+  .row button{width:auto;margin:0;padding:9px 13px;font-size:13px}
+  .status{margin-top:12px;font-size:14px;min-height:20px}
+  .status.ok{color:var(--ok)} .status.err{color:#ff6b5e} .status.wait{color:var(--muted)}
+  .hint{color:var(--muted);font-size:13px}
+  .hint a{color:var(--accent)}
+  .me{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
+  code{background:var(--card2);padding:2px 6px;border-radius:6px;font-size:12px}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🔑 isiBalik – Freigabe</h1>
+  <p class="sub">Rechner freigeben oder sperren. Signiert wird automatisch.</p>
+
+  <!-- Einrichtung (Token) -->
+  <div class="card" id="setup">
+    <h2>Einmalig einrichten</h2>
+    <p class="hint">
+      Damit die Seite deine Liste ändern darf, brauchst du einen GitHub-Token
+      (bleibt nur in diesem Browser).
+      <a id="tokenlink" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Token erstellen</a>
+      – „Fine-grained", nur Repo <code>isiBalik-freigabe</code>, Berechtigung
+      <b>Contents: Read and write</b>.
+    </p>
+    <label for="token">Token (ghp_… oder github_pat_…)</label>
+    <input id="token" class="mono" type="password" autocomplete="off" placeholder="hier einfügen">
+    <button class="b-accent" id="saveToken">Speichern</button>
+    <div class="status" id="setupStatus"></div>
+  </div>
+
+  <!-- Freigeben -->
+  <div class="card hidden" id="approve">
+    <h2>Rechner freigeben</h2>
+    <label for="newId">Rechner-Kennung (16 Zeichen)</label>
+    <input id="newId" class="mono" inputmode="latin" autocapitalize="off" autocomplete="off" placeholder="z. B. 4663530d6c6d120b">
+    <label for="newLabel">Name (frei wählbar)</label>
+    <input id="newLabel" autocomplete="off" placeholder="z. B. Handy von Ali">
+    <button class="b-ok" id="doApprove">Freigeben</button>
+    <div class="status" id="approveStatus"></div>
+  </div>
+
+  <!-- Liste -->
+  <div class="card hidden" id="listCard">
+    <h2>Freigegebene Rechner (<span id="count">0</span>)</h2>
+    <div id="list"></div>
+    <div class="status wait" id="listStatus">lädt …</div>
+    <button class="b-ghost" id="reload">Neu laden</button>
+  </div>
+
+  <div class="card hidden" id="footerCard">
+    <button class="b-ghost" id="forget">Token aus diesem Browser entfernen</button>
+  </div>
+  <p class="me">Änderungen greifen nach wenigen Minuten (Signatur + Zwischenspeicher).</p>
+</div>
+
+<script>
+const REPO = "byi77/isiBalik-freigabe";
+const FILE = "erlaubt.txt";
+const API  = `https://api.github.com/repos/${REPO}/contents/${FILE}`;
+const KEY  = "isibalik_gh_token";
+
+const $ = id => document.getElementById(id);
+let token = localStorage.getItem(KEY) || "";
+let fileSha = null, rawText = "";
+
+function b64decode(b){ return decodeURIComponent(escape(atob(b.replace(/\s/g,"")))); }
+function b64encode(s){ return btoa(unescape(encodeURIComponent(s))); }
+
+function setView(){
+  const have = !!token;
+  $("setup").classList.toggle("hidden", have);
+  $("approve").classList.toggle("hidden", !have);
+  $("listCard").classList.toggle("hidden", !have);
+  $("footerCard").classList.toggle("hidden", !have);
+}
+
+function headers(){
+  return { "Authorization":"Bearer "+token, "Accept":"application/vnd.github+json", "X-GitHub-Api-Version":"2022-11-28" };
+}
+
+async function loadFile(){
+  $("listStatus").className="status wait"; $("listStatus").textContent="lädt …";
+  try{
+    const r = await fetch(API+"?t="+Date.now(), {headers:headers(), cache:"no-store"});
+    if(r.status===401){ throw new Error("Token ungültig oder abgelaufen."); }
+    if(!r.ok){ throw new Error("Laden fehlgeschlagen ("+r.status+")."); }
+    const j = await r.json();
+    fileSha = j.sha; rawText = b64decode(j.content);
+    renderList();
+    $("listStatus").textContent="";
+  }catch(e){
+    $("listStatus").className="status err"; $("listStatus").textContent=e.message;
+  }
+}
+
+function parse(){
+  // -> [{id,label}]
+  return rawText.split("\n").map(l=>{
+    const hash = l.indexOf("#");
+    const code = (hash>=0? l.slice(0,hash):l).trim();
+    const label = hash>=0? l.slice(hash+1).trim():"";
+    return code? {id:code.toLowerCase(), label}:null;
+  }).filter(Boolean);
+}
+
+function renderList(){
+  const items = parse();
+  $("count").textContent = items.length;
+  const box = $("list"); box.innerHTML="";
+  items.forEach(it=>{
+    const row=document.createElement("div"); row.className="row";
+    const meta=document.createElement("div"); meta.className="meta";
+    const lab=document.createElement("div"); lab.className="lab"; lab.textContent=it.label||"(ohne Namen)";
+    const id=document.createElement("div"); id.className="id"; id.textContent=it.id;
+    meta.append(lab,id);
+    const btn=document.createElement("button"); btn.className="b-rot"; btn.textContent="Sperren";
+    btn.onclick=()=>revoke(it.id, it.label);
+    row.append(meta,btn); box.append(row);
+  });
+}
+
+async function writeFile(newText, message){
+  // frischen sha holen, dann PUT
+  const cur = await fetch(API+"?t="+Date.now(), {headers:headers(), cache:"no-store"});
+  if(cur.ok){ const j=await cur.json(); fileSha=j.sha; }
+  const r = await fetch(API, {
+    method:"PUT", headers:headers(),
+    body: JSON.stringify({ message, content:b64encode(newText), sha:fileSha })
+  });
+  if(!r.ok){ const t=await r.text(); throw new Error("Speichern fehlgeschlagen ("+r.status+"). "+t.slice(0,120)); }
+  const j=await r.json(); fileSha=j.content.sha; rawText=newText; renderList();
+}
+
+async function approve(){
+  const id=$("newId").value.trim().toLowerCase();
+  const label=$("newLabel").value.trim().replace(/[\r\n#]/g," ");
+  const st=$("approveStatus");
+  if(!/^[0-9a-f]{16}$/.test(id)){ st.className="status err"; st.textContent="Kennung muss genau 16 Zeichen (0-9, a-f) sein."; return; }
+  if(parse().some(x=>x.id===id)){ st.className="status ok"; st.textContent="Dieser Rechner ist bereits freigegeben."; return; }
+  st.className="status wait"; st.textContent="gebe frei …"; $("doApprove").disabled=true;
+  try{
+    let t=rawText; if(t.length && !t.endsWith("\n")) t+="\n";
+    t += id + (label? "   # "+label : "   # freigegeben per Handy") + "\n";
+    await writeFile(t, "freigeben: "+id+(label?" ("+label+")":""));
+    st.className="status ok"; st.textContent="✓ Freigegeben. Läuft in wenigen Minuten.";
+    $("newId").value=""; $("newLabel").value="";
+  }catch(e){ st.className="status err"; st.textContent=e.message; }
+  $("doApprove").disabled=false;
+}
+
+async function revoke(id, label){
+  if(!confirm("Rechner sperren?\n\n"+(label||id))) return;
+  const st=$("listStatus"); st.className="status wait"; st.textContent="sperre …";
+  try{
+    const keep = rawText.split("\n").filter(l=>{
+      const code=(l.indexOf("#")>=0? l.slice(0,l.indexOf("#")):l).trim().toLowerCase();
+      return code!==id;
+    });
+    await writeFile(keep.join("\n"), "sperren: "+id);
+    st.className="status ok"; st.textContent="✓ Gesperrt.";
+  }catch(e){ st.className="status err"; st.textContent=e.message; }
+}
+
+// Prefill aus Link (?id=…&host=…) – z. B. aus der Melde-Mail
+const p=new URLSearchParams(location.search);
+if(p.get("id")) $("newId").value=p.get("id").trim();
+if(p.get("host")) $("newLabel").value=p.get("host").trim();
+
+$("saveToken").onclick=()=>{
+  const t=$("token").value.trim();
+  if(!t){ $("setupStatus").className="status err"; $("setupStatus").textContent="Bitte Token einfügen."; return; }
+  token=t; localStorage.setItem(KEY,t); $("token").value="";
+  setView(); loadFile();
+};
+$("forget").onclick=()=>{ localStorage.removeItem(KEY); token=""; setView(); };
+$("reload").onclick=loadFile;
+$("doApprove").onclick=approve;
+
+setView();
+if(token) loadFile();
+</script>
+</body>
+</html>
