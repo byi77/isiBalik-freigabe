@@ -11,4 +11,3 @@
 # Änderungen greifen nach wenigen Minuten (CDN-Zwischenspeicher).
 
 4663530d6c6d120b   # Build-/Haupt-PC
-aaaaaaaaaaaaaaaa   # TESTeintrag
