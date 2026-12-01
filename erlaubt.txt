@@ -1,0 +1,13 @@
+# isiBalik – freigegebene Rechner
+# =================================
+# Eine Rechner-ID je Zeile (16 Hex-Zeichen). Alles nach # ist Kommentar.
+#
+# FREISCHALTEN: Zeile mit der Rechner-ID hinzufügen und committen.
+# SPERREN:      Zeile entfernen oder mit # auskommentieren und committen.
+# Die Rechner-ID zeigt isiBalik an, wenn der Start verweigert wird
+# (sie wird dir bei einem nicht freigegebenen Start auch automatisch gemeldet).
+#
+# Nach dem Committen signiert die GitHub-Action die Liste neu (freigabe.json).
+# Änderungen greifen nach wenigen Minuten (CDN-Zwischenspeicher).
+
+4663530d6c6d120b   # Build-/Haupt-PC
