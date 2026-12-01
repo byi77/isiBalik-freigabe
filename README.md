@@ -28,6 +28,19 @@ Die Sperre greift beim nächsten Start dieses Rechners.
 - isiBalik lädt `freigabe.json`, prüft die Signatur mit dem eingebauten öffentlichen
   Schlüssel (Fälschen unmöglich) und ob die eigene Kennung drinsteht.
 - Ohne Internet startet isiBalik nicht (harte Prüfung).
+- **Ablauf & Schutz gegen Zurückspielen:** Die Action signiert die Liste zusätzlich
+  **täglich** neu (Cron); jede Liste gilt **7 Tage** (`gueltig_bis`) und trägt ihren
+  Ausstellungszeitpunkt (`issued_ts`). isiBalik (ab 1.5.0) lehnt abgelaufene Listen ab
+  und solche, die älter sind als eine dort schon gesehene – eine Sperre lässt sich nicht
+  mit einer alten Liste umgehen. Fällt die Action länger aus: unter *Actions →
+  Freigabeliste signieren → Run workflow* von Hand starten.
+- Signierte Inhalte tragen ihren `typ` (`freigabe` bzw. `update`).
+
+## Updates
+`update.json` (signiert, vom Build-PC mit `publish.bat` erzeugt) zeigt auf ein
+eigenes Release **vX.Y.Z** dieses Repos mit der `isiBalik.exe` (feste URL je
+Version). Die exe ist öffentlich ladbar, läuft aber nur auf freigegebenen Rechnern.
+`min_version` erzwingt ein Update älterer Versionen (`publish.bat --pflicht`).
 
 Der **geheime** Schlüssel liegt nur als GitHub-Secret und als lokale Sicherung –
 niemals in diesem Repo.

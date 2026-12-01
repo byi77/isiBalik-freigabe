@@ -2,7 +2,9 @@ name: Freigabeliste signieren
 
 on:
   push:
-    paths: [erlaubt.txt, sign.py]
+    paths: [erlaubt.txt, sign.py, .github/workflows/signieren.yml]
+  schedule:
+    - cron: '17 3 * * *'   # taeglich neu signieren: Listen laufen nach 7 Tagen ab
   workflow_dispatch:
 
 permissions:
