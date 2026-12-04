@@ -2,7 +2,7 @@ name: Freigabeliste signieren
 
 on:
   push:
-    paths: [erlaubt.txt, sign.py, .github/workflows/signieren.yml]
+    paths: [erlaubt.txt, sign.py, signier-pakete.txt, .github/workflows/signieren.yml]
   schedule:
     - cron: '17 3 * * *'   # taeglich neu signieren: Listen laufen nach 7 Tagen ab
   workflow_dispatch:
@@ -17,18 +17,22 @@ concurrency:
 jobs:
   signieren:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      # Fest auf eine Commit-Kennung (v4.x), nicht auf ein verschiebbares Tag.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           ref: main
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - run: pip install ecdsa
+      # Kein setup-python (eine fremde Action weniger): Python 3 bringt der Runner mit.
+      # Pakete nur mit festgelegter Prüfsumme; dieser Schritt sieht das Secret nicht.
+      - name: Pakete installieren (geprüfte Prüfsummen)
+        run: |
+          python3 -m venv /tmp/signier-env
+          /tmp/signier-env/bin/pip install --quiet --require-hashes --only-binary :all: -r signier-pakete.txt
       - name: Liste signieren
         env:
           FREIGABE_PRIVATE_KEY: ${{ secrets.FREIGABE_PRIVATE_KEY }}
-        run: python sign.py
+        run: /tmp/signier-env/bin/python sign.py
       - name: freigabe.json committen (nur bei Änderung)
         run: |
           if ! git diff --quiet freigabe.json; then
@@ -40,3 +44,13 @@ jobs:
           else
             echo "keine Änderung an freigabe.json"
           fi
+      # Ohne neue Signatur sperrt isiBalik nach spätestens 7 Tagen alle Rechner: sofort melden.
+      - name: Alarm bei Fehlschlag
+        if: failure()
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: |
+          curl -s -H "Title: isiBalik: Freigabeliste NICHT signiert" -H "Priority: high" -H "Tags: warning" \
+            -H "Click: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
+            -d "Die Signier-Action ist fehlgeschlagen. Ohne neue Signatur startet isiBalik spaetestens 7 Tage nach der letzten Liste auf keinem Rechner mehr. Antippen zeigt den Lauf." \
+            "https://ntfy.sh/$NTFY_TOPIC"
