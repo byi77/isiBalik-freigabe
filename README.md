@@ -34,13 +34,23 @@ Die Sperre greift beim nächsten Start dieses Rechners.
   und solche, die älter sind als eine dort schon gesehene – eine Sperre lässt sich nicht
   mit einer alten Liste umgehen. Fällt die Action länger aus: unter *Actions →
   Freigabeliste signieren → Run workflow* von Hand starten.
-- Signierte Inhalte tragen ihren `typ` (`freigabe` bzw. `update`).
+- Signierte Inhalte tragen ihren `typ` (`freigabe` bzw. `update`), und ab 1.6.0 hat jeder
+  Typ seinen eigenen Schlüssel.
 
 ## Updates
-`update.json` (signiert, vom Build-PC mit `publish.bat` erzeugt) zeigt auf ein
-eigenes Release **vX.Y.Z** dieses Repos mit der `isiBalik.exe` (feste URL je
-Version). Die exe ist öffentlich ladbar, läuft aber nur auf freigegebenen Rechnern.
+`update2.json` (ab isiBalik 1.6.0) zeigt auf ein eigenes Release **vX.Y.Z** dieses
+Repos mit der `isiBalik.exe` (feste URL je Version) und ist mit dem
+**Update-Schlüssel** signiert. Der liegt nur auf dem Build-PC (DPAPI, plus
+passwortgeschützte Sicherung) – **nie** hier oder als GitHub-Secret. Die Signier-Action
+kann deshalb kein Update unterschreiben, auch wenn ihr Secret abhandenkäme.
 `min_version` erzwingt ein Update älterer Versionen (`publish.bat --pflicht`).
 
-Der **geheime** Schlüssel liegt nur als GitHub-Secret und als lokale Sicherung –
-niemals in diesem Repo.
+`update.json` (alter Schlüssel = Freigabe-Schlüssel) lesen nur Versionen bis 1.5.5.
+Sie zeigt fest per Pflicht-Update auf 1.6.0 und wird nicht mehr geändert.
+
+Öffentlich liegen nur die aktuelle Version und das Release v1.6.0 (Ziel für alte
+Versionen); ältere Releases löscht `publish.bat` automatisch. Die exe ist öffentlich
+ladbar, läuft aber nur auf freigegebenen Rechnern.
+
+Der **geheime** Freigabe-Schlüssel liegt nur als GitHub-Secret und als lokale
+Sicherung – niemals in diesem Repo.
