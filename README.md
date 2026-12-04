@@ -39,9 +39,6 @@ Die Sperre greift beim nächsten Start dieses Rechners.
 - **Ausfall-Alarm:** Schlägt die Action fehl, schickt sie selbst eine Push (ntfy, Thema
   als Secret `NTFY_TOPIC`). Zusätzlich meldet isiBalik (ab 1.6.1) 1x am Tag, wenn die Liste
   nur noch < 3 Tage gilt oder abgelaufen ist.
-- **Nutzungsstatistik (ab 1.6.1/1.6.2):** isiBalik schickt über dasselbe ntfy-Thema beim
-  Stoppen eine kurze Sitzungs-Zusammenfassung (Kennung, Laufzeit, Fänge, Tasten, Fehler, Grund).
-  Keine Tonaufnahmen; im Programm abschaltbar.
 - **Härtung der Action:** Actions auf Commit-SHA gepinnt, nur GitHub-eigene Actions
   erlaubt (Repo-Einstellung, SHA-Pins Pflicht), `ecdsa` aus `signier-pakete.txt` nur mit
   festen Hashes (`--require-hashes --only-binary :all:`), Standardrechte nur lesen,
