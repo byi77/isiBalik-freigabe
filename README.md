@@ -36,6 +36,16 @@ Die Sperre greift beim nächsten Start dieses Rechners.
   Freigabeliste signieren → Run workflow* von Hand starten.
 - Signierte Inhalte tragen ihren `typ` (`freigabe` bzw. `update`), und ab 1.6.0 hat jeder
   Typ seinen eigenen Schlüssel.
+- **Ausfall-Alarm:** Schlägt die Action fehl, schickt sie selbst eine Push (ntfy, Thema
+  als Secret `NTFY_TOPIC`). Zusätzlich meldet isiBalik (ab 1.6.1) 1x am Tag, wenn die Liste
+  nur noch < 3 Tage gilt oder abgelaufen ist.
+- **Härtung der Action:** Actions auf Commit-SHA gepinnt, nur GitHub-eigene Actions
+  erlaubt (Repo-Einstellung, SHA-Pins Pflicht), `ecdsa` aus `signier-pakete.txt` nur mit
+  festen Hashes (`--require-hashes --only-binary :all:`), Standardrechte nur lesen,
+  `main` ohne Force-Push und Löschen.
+- **Push-Links prüfen:** Rechnername und Kennung in der Push stammen vom anfragenden
+  Rechner. Die Freigabeseite warnt bei vorausgefüllten Werten; nur erwartete Kennungen
+  freigeben und die Seite sonst nur über das eigene Lesezeichen öffnen.
 
 ## Updates
 `update2.json` (ab isiBalik 1.6.0) zeigt auf ein eigenes Release **vX.Y.Z** dieses
@@ -52,5 +62,5 @@ Sie zeigt fest per Pflicht-Update auf 1.6.0 und wird nicht mehr geändert.
 Versionen); ältere Releases löscht `publish.bat` automatisch. Die exe ist öffentlich
 ladbar, läuft aber nur auf freigegebenen Rechnern.
 
-Der **geheime** Freigabe-Schlüssel liegt nur als GitHub-Secret und als lokale
-Sicherung – niemals in diesem Repo.
+Der **geheime** Freigabe-Schlüssel liegt nur als GitHub-Secret und lokal auf dem
+Build-PC (DPAPI, plus passwortgeschützte Sicherung) – niemals in diesem Repo.
