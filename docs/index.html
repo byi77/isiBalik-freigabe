@@ -54,6 +54,7 @@
   .me{font-size:12px;color:var(--muted);text-align:center;margin-top:8px}
   code{background:var(--card2);padding:2px 6px;border-radius:6px;font-size:12px}
   .hidden{display:none}
+  .warn{background:#3a2a00;border:1px solid #6b5000;color:#ffd666;border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 6px}
 </style>
 </head>
 <body>
@@ -96,9 +97,12 @@
   <!-- Freigeben -->
   <div class="card hidden" id="approve">
     <h2>Rechner freigeben</h2>
+    <div class="warn hidden" id="fromLink">⚠️ Aus einer Push-Meldung übernommen. Name und Kennung meldet der
+      anfragende Rechner <b>selbst</b> – jeder kann seinen PC beliebig nennen. Nur freigeben, wenn du sicher
+      weißt, wessen Rechner das ist (z. B. Kennung beim Besitzer nachfragen).</div>
     <label for="newId">Rechner-Kennung (16 Zeichen)</label>
     <input id="newId" class="mono" inputmode="latin" autocapitalize="off" autocomplete="off" placeholder="z. B. 4663530d6c6d120b">
-    <label for="newLabel">Name (frei wählbar)</label>
+    <label for="newLabel">Name (frei wählbar, vom Rechner nur vorgeschlagen)</label>
     <input id="newLabel" autocomplete="off" placeholder="z. B. Handy von Ali">
     <button class="b-ok" id="doApprove">Freigeben</button>
     <div class="status" id="approveStatus"></div>
@@ -116,7 +120,9 @@
     <button class="b-ghost" id="lockNow">Sperren (abmelden)</button>
     <button class="b-ghost" id="forget">Gespeicherten Zugang vom Gerät löschen</button>
   </div>
-  <p class="me">Änderungen greifen nach wenigen Minuten (Signatur + Zwischenspeicher).</p>
+  <p class="me">Änderungen greifen nach wenigen Minuten (Signatur + Zwischenspeicher).<br>
+    Diese Seite nur über dein Lesezeichen öffnen: <b>byi77.github.io/isiBalik-freigabe</b>. Token oder
+    Passwort nie auf einer anderen Adresse eingeben.</p>
 </div>
 
 <script>
@@ -226,7 +232,8 @@ async function revoke(id,label){
 /* ---- Prefill aus Link (?id=…&host=…) ---- */
 const p=new URLSearchParams(location.search);
 if(p.get("id")) $("newId").value=p.get("id").trim();
-if(p.get("host")) $("newLabel").value=p.get("host").trim();
+if(p.get("host")) $("newLabel").value=p.get("host").trim().slice(0,60);
+if(p.get("id")||p.get("host")) $("fromLink").classList.remove("hidden");
 
 /* ---- Aktionen Token/Passwort ---- */
 $("doUnlock").onclick=async()=>{
