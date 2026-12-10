@@ -10,5 +10,5 @@
 # Nach dem Committen signiert die GitHub-Action die Liste neu (freigabe.json).
 # Änderungen greifen nach wenigen Minuten (CDN-Zwischenspeicher).
 
-4663530d6c6d120b   # Build-/Haupt-PC
-4d53573859a36a5a   # zweiter Rechner, freigegeben 2026-12-10 (Startversuch mit 1.7.1)
+4663530d6c6d120b   # Rechner 1 (Build-PC)
+4d53573859a36a5a   # Rechner 2
