@@ -43,9 +43,12 @@ Die Sperre greift beim nächsten Start dieses Rechners.
   erlaubt (Repo-Einstellung, SHA-Pins Pflicht), `ecdsa` aus `signier-pakete.txt` nur mit
   festen Hashes (`--require-hashes --only-binary :all:`), Standardrechte nur lesen,
   `main` ohne Force-Push und Löschen.
-- **Push-Links prüfen:** Rechnername und Kennung in der Push stammen vom anfragenden
-  Rechner. Die Freigabeseite warnt bei vorausgefüllten Werten; nur erwartete Kennungen
-  freigeben und die Seite sonst nur über das eigene Lesezeichen öffnen.
+- **Push-Links prüfen:** Die Kennung in der Push stammt vom anfragenden Rechner (ab 1.6.3
+  ohne Rechnernamen) und ist nicht beglaubigt. Die Freigabeseite warnt bei vorausgefüllten
+  Werten; nur Kennungen freigeben, die am Rechner selbst abgelesen wurden, und die Seite sonst
+  nur über das eigene Lesezeichen öffnen.
+- **Keine Namen in `erlaubt.txt`:** Das Repo ist öffentlich. Kommentare nur neutral
+  („Rechner N“); die Zuordnung zu Personen liegt im privaten Hauptprojekt.
 
 ## Updates
 `update2.json` (ab isiBalik 1.6.0) zeigt auf ein eigenes Release **vX.Y.Z** dieses
@@ -55,11 +58,12 @@ passwortgeschützte Sicherung) – **nie** hier oder als GitHub-Secret. Die Sign
 kann deshalb kein Update unterschreiben, auch wenn ihr Secret abhandenkäme.
 `min_version` erzwingt ein Update älterer Versionen (`publish.bat --pflicht`).
 
-`update.json` (alter Schlüssel = Freigabe-Schlüssel) lesen nur Versionen bis 1.5.5.
-Sie zeigt fest per Pflicht-Update auf 1.6.0 und wird nicht mehr geändert.
+`update.json` (alter Schlüssel = Freigabe-Schlüssel) lasen nur Versionen bis 1.5.5.
+Sie bleibt als Altlast unverändert liegen.
 
-Öffentlich liegen nur die aktuelle Version und das Release v1.6.0 (Ziel für alte
-Versionen); ältere Releases löscht `publish.bat` automatisch. Die exe ist öffentlich
+Öffentlich liegt nur das Release der aktuellen Version; ältere Releases löscht
+`publish.bat` automatisch. Das frühere Pflicht-Ziel v1.6.0 ist entfernt (keine Clients
+unter 1.6.0 mehr), `update.json` zeigt deshalb ins Leere und wird nicht mehr gelesen. Die exe ist öffentlich
 ladbar, läuft aber nur auf freigegebenen Rechnern.
 
 Der **geheime** Freigabe-Schlüssel liegt nur als GitHub-Secret und lokal auf dem
