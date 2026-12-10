@@ -11,3 +11,4 @@
 # Änderungen greifen nach wenigen Minuten (CDN-Zwischenspeicher).
 
 4663530d6c6d120b   # Build-/Haupt-PC
+4d53573859a36a5a   # zweiter Rechner, freigegeben 2026-12-10 (Startversuch mit 1.7.1)
