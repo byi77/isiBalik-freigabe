@@ -10,6 +10,8 @@ prüft beim Start online diese Liste; nur freigegebene Rechner laufen.
 **https://byi77.github.io/isiBalik-freigabe/** — Rechner per Knopfdruck freigeben
 oder sperren (auch vom Handy). Einmalig einen GitHub-Token hinterlegen (bleibt nur
 im Browser); die Seite ändert nur `erlaubt.txt`, signiert wird automatisch.
+Wenn sich die Liste seit dem Laden geändert hat, lädt die Seite den aktuellen
+Stand. Die gewünschte Änderung danach anhand der neuen Liste erneut ausführen.
 
 ## Rechner freischalten (von Hand)
 1. Rechner-Kennung besorgen: isiBalik zeigt sie an, wenn der Start verweigert wird
@@ -57,6 +59,8 @@ Repos mit der `isiBalik.exe` (feste URL je Version) und ist mit dem
 passwortgeschützte Sicherung) – **nie** hier oder als GitHub-Secret. Die Signier-Action
 kann deshalb kein Update unterschreiben, auch wenn ihr Secret abhandenkäme.
 `min_version` erzwingt ein Update älterer Versionen (`publish.bat --pflicht`).
+Ein optionales Update übernimmt die bisherige Mindestversion. Ab 1.8.2 muss die
+Mindestversion vor dem Start der Erkennung erfolgreich geprüft werden.
 
 `update.json` (alter Schlüssel = Freigabe-Schlüssel) lasen nur Versionen bis 1.5.5.
 Sie bleibt als Altlast unverändert liegen.
