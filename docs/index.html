@@ -131,7 +131,7 @@ const API=`https://api.github.com/repos/${REPO}/contents/${FILE}`;
 const STORE="isibalik_enc";               // verschlüsselter Token
 const $=id=>document.getElementById(id);
 const te=new TextEncoder(), td=new TextDecoder();
-let token="", fileSha=null, rawText="";
+let token="", fileSha=null, rawText="", saving=false;
 
 /* ---- Verschlüsselung (WebCrypto) ---- */
 const b64=b=>btoa(String.fromCharCode(...new Uint8Array(b)));
@@ -172,7 +172,11 @@ async function loadFile(){
     if(r.status===401) throw new Error("Token ungültig oder abgelaufen – neu einrichten.");
     if(!r.ok) throw new Error("Laden fehlgeschlagen ("+r.status+").");
     const j=await r.json(); fileSha=j.sha; rawText=b64dec(j.content); renderList(); $("listStatus").textContent="";
-  }catch(e){ $("listStatus").className="status err"; $("listStatus").textContent=e.message; }
+    return true;
+  }catch(e){
+    fileSha=null; $("listStatus").className="status err"; $("listStatus").textContent=e.message;
+    return false;
+  }
 }
 function parse(){
   return rawText.split("\n").map(l=>{
@@ -195,11 +199,18 @@ function renderList(){
   });
 }
 async function writeFile(newText,message){
-  const cur=await fetch(API+"?t="+Date.now(),{headers:headers(),cache:"no-store"});
-  if(cur.ok){ const j=await cur.json(); fileSha=j.sha; }
-  const r=await fetch(API,{method:"PUT",headers:headers(),body:JSON.stringify({message,content:b64enc(newText),sha:fileSha})});
-  if(!r.ok){ const t=await r.text(); throw new Error("Speichern fehlgeschlagen ("+r.status+"). "+t.slice(0,120)); }
-  const j=await r.json(); fileSha=j.content.sha; rawText=newText; renderList();
+  if(saving || !fileSha) throw new Error("Bitte warte, bis die Liste geladen und gespeichert ist.");
+  saving=true;
+  const sha=fileSha;
+  try{
+    const r=await fetch(API,{method:"PUT",headers:headers(),body:JSON.stringify({message,content:b64enc(newText),sha})});
+    if(r.status===409 || r.status===422){
+      if(!await loadFile()) throw new Error("Konflikt beim Speichern. Bitte lade die Liste erneut.");
+      throw new Error("Die Liste wurde neu geladen. Prüfe den aktuellen Stand und wiederhole die Änderung.");
+    }
+    if(!r.ok) throw new Error("Speichern fehlgeschlagen ("+r.status+").");
+    const j=await r.json(); fileSha=j.content.sha; rawText=newText; renderList();
+  }finally{ saving=false; }
 }
 async function approve(){
   const id=$("newId").value.trim().toLowerCase();

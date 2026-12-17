@@ -40,7 +40,7 @@ Die Sperre greift beim nächsten Start dieses Rechners.
   als Secret `NTFY_TOPIC`). Zusätzlich meldet isiBalik (ab 1.6.1) 1x am Tag, wenn die Liste
   nur noch < 3 Tage gilt oder abgelaufen ist.
 - **Härtung der Action:** Actions auf Commit-SHA gepinnt, nur GitHub-eigene Actions
-  erlaubt (Repo-Einstellung, SHA-Pins Pflicht), `ecdsa` aus `signier-pakete.txt` nur mit
+  erlaubt (Repo-Einstellung, SHA-Pins Pflicht), Signierbibliothek und Abhängigkeiten aus `signier-pakete.txt` nur mit
   festen Hashes (`--require-hashes --only-binary :all:`), Standardrechte nur lesen,
   `main` ohne Force-Push und Löschen.
 - **Push-Links prüfen:** Die Kennung in der Push stammt vom anfragenden Rechner (ab 1.6.3
@@ -61,8 +61,8 @@ kann deshalb kein Update unterschreiben, auch wenn ihr Secret abhandenkäme.
 `update.json` (alter Schlüssel = Freigabe-Schlüssel) lasen nur Versionen bis 1.5.5.
 Sie bleibt als Altlast unverändert liegen.
 
-Öffentlich liegt nur das Release der aktuellen Version; ältere Releases löscht
-`publish.bat` automatisch. Das frühere Pflicht-Ziel v1.6.0 ist entfernt (keine Clients
+Öffentliche Release-Dateien sind an ihre Versions-URL gebunden. Der Publisher
+prüft nach dem Push die signierten öffentlichen Manifeste. Das frühere Pflicht-Ziel v1.6.0 ist entfernt (keine Clients
 unter 1.6.0 mehr), `update.json` zeigt deshalb ins Leere und wird nicht mehr gelesen. Die exe ist öffentlich
 ladbar, läuft aber nur auf freigegebenen Rechnern.
 

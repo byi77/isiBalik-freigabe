@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   signieren:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       # Fest auf eine Commit-Kennung (v4.x), nicht auf ein verschiebbares Tag.
@@ -27,7 +27,7 @@ jobs:
       # Pakete nur mit festgelegter Prüfsumme; dieser Schritt sieht das Secret nicht.
       - name: Pakete installieren (geprüfte Prüfsummen)
         run: |
-          python3 -m venv /tmp/signier-env
+          python3.12 -m venv /tmp/signier-env
           /tmp/signier-env/bin/pip install --quiet --require-hashes --only-binary :all: -r signier-pakete.txt
       - name: Liste signieren
         env:
@@ -50,7 +50,7 @@ jobs:
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
         run: |
-          curl -s -H "Title: isiBalik: Freigabeliste NICHT signiert" -H "Priority: high" -H "Tags: warning" \
+          curl --fail-with-body --silent --show-error --max-time 30 -H "Title: isiBalik: Freigabeliste NICHT signiert" -H "Priority: high" -H "Tags: warning" \
             -H "Click: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             -d "Die Signier-Action ist fehlgeschlagen. Ohne neue Signatur startet isiBalik spaetestens 7 Tage nach der letzten Liste auf keinem Rechner mehr. Antippen zeigt den Lauf." \
             "https://ntfy.sh/$NTFY_TOPIC"
