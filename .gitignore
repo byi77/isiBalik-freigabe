@@ -1,3 +1,6 @@
 *.pem
 *.key
 __pycache__/
+
+# Lokaler Code-Graph (graphify), wird je Rechner erzeugt
+graphify-out/
