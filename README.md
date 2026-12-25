@@ -15,7 +15,7 @@ Stand. Die gewünschte Änderung danach anhand der neuen Liste erneut ausführen
 
 ## Rechner freischalten (von Hand)
 1. Rechner-Kennung besorgen: isiBalik zeigt sie an, wenn der Start verweigert wird
-   (sie wird dir bei einem nicht freigegebenen Start auch automatisch als Push gemeldet – ntfy).
+   (Versionen bis 1.8.3 melden sie zusätzlich als Push; diese Meldungen nicht mehr beachten).
 2. In [`erlaubt.txt`](erlaubt.txt) eine Zeile mit der Kennung hinzufügen, committen.
 3. Fertig – nach wenigen Minuten (CDN-Zwischenspeicher) läuft isiBalik dort.
 
