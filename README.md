@@ -39,7 +39,7 @@ Die Sperre greift beim nächsten Start dieses Rechners.
 - Signierte Inhalte tragen ihren `typ` (`freigabe` bzw. `update`), und ab 1.6.0 hat jeder
   Typ seinen eigenen Schlüssel.
 - **Ausfall-Alarm:** Schlägt die Action fehl, schickt sie selbst eine Push (ntfy, Thema
-  als Secret `NTFY_TOPIC`). Zusätzlich meldet isiBalik (ab 1.6.1) 1x am Tag, wenn die Liste
+  als Secret `NTFY_TOPIC`). Zusätzlich meldet isiBalik (1.6.1 bis 1.8.3) 1x am Tag, wenn die Liste
   nur noch < 3 Tage gilt oder abgelaufen ist.
 - **Härtung der Action:** Actions auf Commit-SHA gepinnt, nur GitHub-eigene Actions
   erlaubt (Repo-Einstellung, SHA-Pins Pflicht), Signierbibliothek und Abhängigkeiten aus `signier-pakete.txt` nur mit
